@@ -4,8 +4,17 @@ from datetime import timedelta
 import random
 
 from bodega.models import (
-    Categoria, Marca, Proveedor, Sucursal,
-    Producto, Solicitud, DetalleSolicitud, MovimientoStock
+    BodegaExterna,
+    Categoria,
+    DetalleSolicitud,
+    DetalleTransferencia,
+    Marca,
+    MovimientoStock,
+    Producto,
+    Proveedor,
+    Solicitud,
+    Sucursal,
+    Transferencia,
 )
 
 class Command(BaseCommand):
@@ -437,4 +446,69 @@ class Command(BaseCommand):
                 except Producto.DoesNotExist:
                     pass
 
-        self.stdout.write(self.style.SUCCESS("¡Base de datos poblada con éxito con Proveedores, Sucursales, Productos, Solicitudes y Movimientos!"))
+        # 7. Bodegas Externas y Transferencias de prueba
+        bodegas_externas_data = [
+            {
+                'codigo': 'BOD-NORTE',
+                'nombre': 'Bodega Regional Norte (Antofagasta)',
+                'direccion': 'Av. Pedro Aguirre Cerda 5400, Bodega 4',
+                'ciudad': 'Antofagasta',
+                'encargado': 'Rodrigo Fuentes',
+                'telefono': '+56 55 245 8800',
+                'email': 'bodeganorte@musicpro.cl',
+            },
+            {
+                'codigo': 'BOD-VALPO',
+                'nombre': 'Bodega Regional Valparaíso',
+                'direccion': 'Camino La Pólvora 1200, Placilla',
+                'ciudad': 'Valparaíso',
+                'encargado': 'Lorena Castillo',
+                'telefono': '+56 32 290 4411',
+                'email': 'bodegavalpo@musicpro.cl',
+            },
+            {
+                'codigo': 'BOD-SUR',
+                'nombre': 'Bodega Regional Sur (Concepción)',
+                'direccion': 'Ruta 160 Km 12, Parque Logístico',
+                'ciudad': 'Concepción',
+                'encargado': 'Matías Herrera',
+                'telefono': '+56 41 278 9900',
+                'email': 'bodegasur@musicpro.cl',
+            },
+        ]
+        bodega_objs = {}
+        for b in bodegas_externas_data:
+            obj, _ = BodegaExterna.objects.get_or_create(codigo=b['codigo'], defaults=b)
+            bodega_objs[b['codigo']] = obj
+
+        trf_data = [
+            {
+                'bodega_destino': bodega_objs['BOD-NORTE'],
+                'estado': 'PREPARADA',
+                'observacion': 'Transferencia programada de stock para zona norte.',
+                'referencia_externa': 'SEED-TRF-001',
+                'detalles': [
+                    ('AUD-SHUR-SM58', 4),
+                    ('MOB-SOP-GTR-01', 5),
+                ],
+            },
+        ]
+        for t in trf_data:
+            trf, _ = Transferencia.objects.get_or_create(
+                bodega_destino=t['bodega_destino'],
+                referencia_externa=t['referencia_externa'],
+                defaults={
+                    'estado': t['estado'],
+                    'observacion': t['observacion'],
+                },
+            )
+            for sku, cant in t['detalles']:
+                prod = Producto.objects.filter(sku=sku).first()
+                if prod:
+                    DetalleTransferencia.objects.get_or_create(
+                        transferencia=trf,
+                        producto=prod,
+                        defaults={'cantidad': cant},
+                    )
+
+        self.stdout.write(self.style.SUCCESS("¡Base de datos poblada con éxito con Proveedores, Sucursales, Bodegas Externas, Productos, Solicitudes, Transferencias y Movimientos!"))

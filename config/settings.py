@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-iw4+gfl_xzuaxv0as&dy(uzw5=!^plum8t)&jg1-lie4&&=c6w
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0', '*']
 
 
 # Application definition
@@ -38,12 +38,54 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
+    'corsheaders',
+    'rest_framework',
+    'drf_spectacular',
     'bodega',
     'mathfilters',
 ]
 
+CORS_ALLOW_ALL_ORIGINS = True
+
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.AllowAny',
+    ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_PAGINATION_CLASS': 'bodega.api.pagination.StandardResultsSetPagination',
+    'PAGE_SIZE': 20,
+    'EXCEPTION_HANDLER': 'bodega.api.exceptions.custom_exception_handler',
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+        'rest_framework.renderers.BrowsableAPIRenderer',
+    ],
+    'DATETIME_FORMAT': '%Y-%m-%dT%H:%M:%S%z',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API REST Bodega - MusicPro',
+    'DESCRIPTION': (
+        'Servicios REST publicados por Bodega para integración con Sucursales, '
+        'Otras Bodegas y Empresas de Transporte.'
+    ),
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'ENUM_NAME_OVERRIDES': {
+        'TipoOrdenEnum': 'bodega.models.ConfirmacionRetiro.TIPO_ORDEN_CHOICES',
+        'EstadoSolicitudEnum': 'bodega.models.Solicitud.ESTADO_CHOICES',
+    },
+    'TAGS': [
+        {'name': 'Sucursal', 'description': 'Catálogo, consulta de stock y solicitudes de reposición.'},
+        {'name': 'Otra Bodega', 'description': 'Inventario y transferencias entre bodegas.'},
+        {'name': 'Transporte', 'description': 'Despachos preparados y confirmación de retiro.'},
+        {'name': 'Recepción', 'description': 'Confirmación de recepción en Sucursal o Bodega destino.'},
+    ],
+}
+
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',

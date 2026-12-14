@@ -1,5 +1,19 @@
 from django.contrib import admin
-from .models import Categoria, Marca, Producto, MovimientoStock, Proveedor, Sucursal, Solicitud, DetalleSolicitud
+from .models import (
+    BodegaExterna,
+    Categoria,
+    ConfirmacionRecepcion,
+    ConfirmacionRetiro,
+    DetalleSolicitud,
+    DetalleTransferencia,
+    Marca,
+    MovimientoStock,
+    Producto,
+    Proveedor,
+    Solicitud,
+    Sucursal,
+    Transferencia,
+)
 
 
 @admin.register(Categoria)
@@ -52,6 +66,40 @@ class SolicitudAdmin(admin.ModelAdmin):
 
 @admin.register(MovimientoStock)
 class MovimientoStockAdmin(admin.ModelAdmin):
-    list_display = ('fecha', 'tipo', 'producto', 'cantidad', 'motivo', 'usuario', 'solicitud')
+    list_display = ('fecha', 'tipo', 'producto', 'cantidad', 'motivo', 'usuario', 'solicitud', 'transferencia')
     list_filter = ('tipo', 'fecha')
     search_fields = ('producto__nombre', 'producto__sku', 'motivo')
+
+
+@admin.register(BodegaExterna)
+class BodegaExternaAdmin(admin.ModelAdmin):
+    list_display = ('codigo', 'nombre', 'ciudad', 'encargado', 'telefono', 'activa')
+    list_filter = ('activa', 'ciudad')
+    search_fields = ('codigo', 'nombre', 'ciudad', 'encargado')
+
+
+class DetalleTransferenciaInline(admin.TabularInline):
+    model = DetalleTransferencia
+    extra = 1
+
+
+@admin.register(Transferencia)
+class TransferenciaAdmin(admin.ModelAdmin):
+    list_display = ('id', 'bodega_destino', 'fecha', 'estado', 'referencia_externa', 'usuario')
+    list_filter = ('estado', 'fecha', 'bodega_destino')
+    search_fields = ('bodega_destino__nombre', 'bodega_destino__codigo', 'referencia_externa', 'observacion')
+    inlines = [DetalleTransferenciaInline]
+
+
+@admin.register(ConfirmacionRetiro)
+class ConfirmacionRetiroAdmin(admin.ModelAdmin):
+    list_display = ('id', 'tipo_orden', 'solicitud', 'transferencia', 'empresa_transporte', 'codigo_despacho', 'fecha_retiro')
+    list_filter = ('tipo_orden', 'fecha_retiro')
+    search_fields = ('empresa_transporte', 'codigo_despacho', 'patente_vehiculo', 'nombre_conductor')
+
+
+@admin.register(ConfirmacionRecepcion)
+class ConfirmacionRecepcionAdmin(admin.ModelAdmin):
+    list_display = ('id', 'tipo_orden', 'solicitud', 'transferencia', 'recibido_por', 'conformidad', 'fecha_recepcion')
+    list_filter = ('tipo_orden', 'conformidad', 'fecha_recepcion')
+    search_fields = ('recibido_por', 'observacion')

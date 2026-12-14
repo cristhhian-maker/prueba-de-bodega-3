@@ -1,7 +1,20 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
 from . import views
 
+router = DefaultRouter()
+router.register(r'categorias', views.CategoriaViewSet, basename='api-categoria')
+router.register(r'marcas', views.MarcaViewSet, basename='api-marca')
+router.register(r'proveedores', views.ProveedorViewSet, basename='api-proveedor')
+router.register(r'productos', views.ProductoViewSet, basename='api-producto')
+router.register(r'sucursales', views.SucursalViewSet, basename='api-sucursal')
+router.register(r'solicitudes', views.SolicitudViewSet, basename='api-solicitud')
+router.register(r'detalles-solicitud', views.DetalleSolicitudViewSet, basename='api-detalle-solicitud')
+
 urlpatterns = [
+    # API RESTful DRF (DefaultRouter bajo /api/)
+    path('api/', include(router.urls)),
+
     # Dashboard
     path('', views.dashboard, name='dashboard'),
     path('catalogo/', views.lista_productos, name='lista_productos'),

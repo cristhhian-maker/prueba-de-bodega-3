@@ -7,6 +7,8 @@ from django.db.models import (
 from django.core.paginator import Paginator
 from django.utils import timezone
 from datetime import timedelta
+from rest_framework import viewsets
+from rest_framework.permissions import AllowAny
 
 from .models import (
     Producto, MovimientoStock, Categoria, Marca,
@@ -17,6 +19,16 @@ from .forms import (
     ProveedorForm, SucursalForm, SolicitudForm, SolicitudEstadoForm,
     DetalleSolicitudFormSet
 )
+from .serializers import (
+    CategoriaSerializer,
+    DetalleSolicitudSerializer,
+    MarcaSerializer,
+    ProductoSerializer,
+    ProveedorSerializer,
+    SolicitudSerializer,
+    SucursalSerializer,
+)
+from .services import DomainError, actualizar_estado_solicitud_web
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -387,18 +399,20 @@ def solicitud_update_estado(request, pk):
     if request.method == 'POST':
         form = SolicitudEstadoForm(request.POST, instance=solicitud)
         if form.is_valid():
-            sol = form.save()
-            # Si se despacha, generar movimientos EGRESO automáticamente
-            if sol.estado == 'DESPACHADA':
-                for detalle in sol.detalles.select_related('producto').all():
-                    MovimientoStock.objects.create(
-                        producto=detalle.producto,
-                        tipo='EGRESO',
-                        cantidad=detalle.cantidad,
-                        motivo=f'Despacho solicitud #{sol.pk} - {sol.sucursal}',
-                        usuario=request.user if request.user.is_authenticated else None,
-                        solicitud=sol,
-                    )
+            nuevo_estado = form.cleaned_data['estado']
+            observacion = form.cleaned_data['observacion']
+            try:
+                sol, movimientos = actualizar_estado_solicitud_web(
+                    solicitud_id=solicitud.pk,
+                    nuevo_estado=nuevo_estado,
+                    observacion=observacion,
+                    usuario=request.user,
+                )
+            except DomainError as exc:
+                messages.error(request, exc.detail)
+                return redirect('solicitud_detail', pk=solicitud.pk)
+
+            if nuevo_estado == 'DESPACHADA' and movimientos:
                 messages.success(request, f'Solicitud #{sol.pk} despachada. Stock actualizado automáticamente.')
             else:
                 messages.success(request, f'Estado de solicitud #{sol.pk} actualizado a "{sol.get_estado_display()}".')
@@ -726,3 +740,55 @@ def reporte_20(request):
         'fecha_desde': fecha_desde,
         'fecha_hasta': fecha_hasta,
     })
+
+
+# ─────────────────────────────────────────────────────────────────
+# API RESTFUL (DJANGO REST FRAMEWORK - MODELVIEWSETS)
+# ─────────────────────────────────────────────────────────────────
+
+
+class CategoriaViewSet(viewsets.ModelViewSet):
+    queryset = Categoria.objects.all()
+    serializer_class = CategoriaSerializer
+    permission_classes = [AllowAny]
+
+
+class MarcaViewSet(viewsets.ModelViewSet):
+    queryset = Marca.objects.all()
+    serializer_class = MarcaSerializer
+    permission_classes = [AllowAny]
+
+
+class ProveedorViewSet(viewsets.ModelViewSet):
+    queryset = Proveedor.objects.all()
+    serializer_class = ProveedorSerializer
+    permission_classes = [AllowAny]
+
+
+class ProductoViewSet(viewsets.ModelViewSet):
+    queryset = Producto.objects.select_related('categoria', 'marca', 'proveedor').all()
+    serializer_class = ProductoSerializer
+    permission_classes = [AllowAny]
+
+
+class SucursalViewSet(viewsets.ModelViewSet):
+    queryset = Sucursal.objects.all()
+    serializer_class = SucursalSerializer
+    permission_classes = [AllowAny]
+
+
+class SolicitudViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Solicitud.objects
+        .select_related('sucursal', 'usuario')
+        .prefetch_related('detalles__producto')
+        .all()
+    )
+    serializer_class = SolicitudSerializer
+    permission_classes = [AllowAny]
+
+
+class DetalleSolicitudViewSet(viewsets.ModelViewSet):
+    queryset = DetalleSolicitud.objects.select_related('solicitud', 'producto').order_by('id')
+    serializer_class = DetalleSolicitudSerializer
+    permission_classes = [AllowAny]

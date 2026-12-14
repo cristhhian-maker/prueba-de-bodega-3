@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/components/orderdetailmodal.tsx","./src/components/statusbadge.tsx","./src/components/toast.tsx","./src/pages/otrabodegaportal.tsx","./src/pages/recepcionesportal.tsx","./src/pages/sucursalportal.tsx","./src/pages/transporteportal.tsx","./src/types/api.ts","./src/utils/format.ts"],"version":"5.7.3"}
